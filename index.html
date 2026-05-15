@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>カラーパレット作成ツール</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --panel: #ffffff;
+      --line: #d8d8df;
+      --text: #202124;
+      --muted: #666b73;
+      --accent: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Noto Sans JP", "Yu Gothic", "YuGothic", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 340px 1fr 440px;
+      gap: 16px;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: 18px;
+      margin: 0 0 16px;
+    }
+
+    h2 {
+      font-size: 14px;
+      margin: 20px 0 10px;
+      color: var(--muted);
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin: 12px 0 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="file"],
+    select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      font: inherit;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font: inherit;
+      cursor: pointer;
+      background: #eceef3;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    button.danger {
+      background: #ffe4e6;
+      color: #be123c;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row > * {
+      flex: 1;
+    }
+
+    .category-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .category {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .category.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    .category-head {
+      display: grid;
+      grid-template-columns: 1fr 34px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .category-name-input {
+      font-weight: 700;
+      padding: 7px 8px;
+    }
+
+    .mini-colors {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .mini-color {
+      width: 20px;
+      height: 20px;
+      border: 1px solid #7a7a7a;
+      background: transparent;
+    }
+
+    .ref-wrap {
+      height: calc(100vh - 32px);
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 10px;
+    }
+
+    .ref-header {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .selected-top {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      background: #f7f8fb;
+    }
+
+    .selected-top-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .selected-top-head strong {
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .selected-colors {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 32px;
+      align-items: center;
+    }
+
+    .selected-color-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .selected-color-box {
+      width: 28px;
+      height: 28px;
+      border: 1px solid #777;
+      border-radius: 4px;
+    }
+
+    .selected-color-delete {
+      width: 26px;
+      height: 28px;
+      padding: 0;
+      border-radius: 7px;
+      background: #ffe4e6;
+      color: #be123c;
+      line-height: 1;
+    }
+
+    .empty-selected-colors {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .ref-controls {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: #f7f8fb;
+    }
+
+    .ref-control-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .ref-area {
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      overflow: auto;
+      background:
+        linear-gradient(45deg, #eee 25%, transparent 25%),
+        linear-gradient(-45deg, #eee 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #eee 75%),
+        linear-gradient(-45deg, transparent 75%, #eee 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      padding: 16px;
+    }
+
+    #refCanvas {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: none;
+      background: #fff;
+      cursor: crosshair;
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+      image-rendering: auto;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+      margin: 8px 0 0;
+    }
+
+    .preview-wrap {
+      overflow: auto;
+      height: calc(100vh - 32px);
+    }
+
+    .export-details {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f7f8fb;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .export-details summary {
+      cursor: pointer;
+      padding: 12px 14px;
+      font-weight: 700;
+      user-select: none;
+      list-style-position: inside;
+    }
+
+    .export-details-body {
+      padding: 0 14px 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 10px;
+    }
+
+    .preview-bg {
+      display: inline-block;
+      min-width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      background:
+        linear-gradient(45deg, #e6e6e6 25%, transparent 25%),
+        linear-gradient(-45deg, #e6e6e6 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e6e6e6 75%),
+        linear-gradient(-45deg, transparent 75%, #e6e6e6 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    #previewCanvas {
+      display: block;
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    @media (max-width: 1100px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .ref-wrap,
+      .preview-wrap {
+        height: auto;
+      }
+
+      .ref-area {
+        max-height: 70vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel">
+      <h1>カラーパレット作成</h1>
+
+      <label>パレット種類</label>
+      <select id="presetSelect">
+        <option value="basic">基本カラー</option>
+        <option value="clothes">衣服カラー</option>
+        <option value="world">世界観カラー</option>
+      </select>
+      <p id="presetDescription" class="hint"></p>
+
+      <label>参照画像</label>
+      <input id="imageInput" type="file" accept="image/*" />
+
+      <h2>項目</h2>
+      <div class="row">
+        <input id="categoryInput" type="text" placeholder="例：カーディガン" />
+        <button id="addCategoryBtn">追加</button>
+      </div>
+
+      <div id="categoryList" class="category-list"></div>
+
+      <button id="clearBtn" class="danger" style="width: 100%; margin-top: 18px;">全削除</button>
+    </section>
+
+    <section class="panel ref-wrap">
+      <div class="ref-header">
+        <div>
+          <h1>参照画像</h1>
+          <p class="hint">読み込んだ画像をクリックすると、選択中の項目に色が追加されます。</p>
+        </div>
+
+        <div class="selected-top">
+          <div class="selected-top-head">
+            <span>選択中の項目：<strong id="selectedNameTop">未選択</strong></span>
+            <span id="selectedColorCount">0色</span>
+          </div>
+          <div id="selectedColorsTop" class="selected-colors"></div>
+        </div>
+      </div>
+
+      <div class="ref-controls">
+        <label>画像表示倍率：<span id="imageZoomValue">100</span>%</label>
+        <input id="imageZoom" type="range" min="25" max="800" value="100" step="5" />
+
+        <div class="ref-control-buttons">
+          <button id="zoomOutBtn">縮小</button>
+          <button id="zoom100Btn">原寸</button>
+          <button id="zoomFitBtn">全体表示</button>
+          <button id="zoomInBtn">拡大</button>
+        </div>
+
+        <p id="imageInfo" class="hint">画像未読込</p>
+      </div>
+
+      <div id="refArea" class="ref-area">
+        <canvas id="refCanvas"></canvas>
+      </div>
+    </section>
+
+    <section class="panel preview-wrap">
+      <h1>PNGプレビュー</h1>
+
+      <details class="export-details" open>
+        <summary>書き出し設定</summary>
+
+        <div class="export-details-body">
+          <div class="export-grid">
+            <div>
+              <label>PNG横幅</label>
+              <input id="exportWidth" type="number" min="100" max="4000" value="720" />
+            </div>
+
+            <div>
+              <label>PNG縦幅</label>
+              <input id="exportHeight" type="number" min="100" max="4000" value="1000" />
+            </div>
+          </div>
+
+          <label>四角の大きさ：<span id="boxSizeValue">54</span>px</label>
+          <input id="boxSize" type="range" min="16" max="120" value="54" />
+
+          <label>文字サイズ：<span id="fontSizeValue">30</span>px</label>
+          <input id="fontSize" type="range" min="12" max="72" value="30" />
+
+          <label>項目間の余白：<span id="groupGapValue">34</span>px</label>
+          <input id="groupGap" type="range" min="8" max="100" value="34" />
+
+          <label>四角同士の余白：<span id="boxGapValue">14</span>px</label>
+          <input id="boxGap" type="range" min="0" max="50" value="14" />
+
+          <div class="row" style="margin-top: 14px;">
+            <button id="fitHeightBtn">縦幅を内容に合わせる</button>
+            <button id="exportBtn" class="primary">PNG書き出し</button>
+          </div>
+        </div>
+      </details>
+
+      <p class="hint">背景は透過です。チェック柄は確認用で、PNGには入りません。</p>
+
+      <div class="preview-bg">
+        <canvas id="previewCanvas"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PRESETS = {
+      basic: {
+        label: "基本カラー",
+        description: "肌・髪・眉毛・白目・瞳・口の項目を最初から作成します。",
+        categories: ["肌", "髪", "眉毛", "白目", "瞳", "口"],
+      },
+      clothes: {
+        label: "衣服カラー",
+        description: "項目は空です。必要な衣服パーツを新規追加してください。",
+        categories: [],
+      },
+      world: {
+        label: "世界観カラー",
+        description: "背景美術用です。項目は空です。",
+        categories: [],
+      },
+    };
+
+    const state = {
+      preset: "basic",
+      categories: [],
+      activeIndex: -1,
+      image: null,
+      imageCanvas: document.createElement("canvas"),
+      imageZoom: 100,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    const presetSelect = $("presetSelect");
+    const presetDescription = $("presetDescription");
+
+    const imageInput = $("imageInput");
+    const refArea = $("refArea");
+    const refCanvas = $("refCanvas");
+    const refCtx = refCanvas.getContext("2d", { willReadFrequently: true });
+
+    const selectedNameTop = $("selectedNameTop");
+    const selectedColorCount = $("selectedColorCount");
+    const selectedColorsTop = $("selectedColorsTop");
+
+    const imageZoom = $("imageZoom");
+    const imageZoomValue = $("imageZoomValue");
+    const imageInfo = $("imageInfo");
+    const zoomOutBtn = $("zoomOutBtn");
+    const zoom100Btn = $("zoom100Btn");
+    const zoomFitBtn = $("zoomFitBtn");
+    const zoomInBtn = $("zoomInBtn");
+
+    const previewCanvas = $("previewCanvas");
+    const previewCtx = previewCanvas.getContext("2d");
+
+    const categoryInput = $("categoryInput");
+    const addCategoryBtn = $("addCategoryBtn");
+    const categoryList = $("categoryList");
+
+    const exportWidth = $("exportWidth");
+    const exportHeight = $("exportHeight");
+    const boxSize = $("boxSize");
+    const fontSize = $("fontSize");
+    const groupGap = $("groupGap");
+    const boxGap = $("boxGap");
+
+    const boxSizeValue = $("boxSizeValue");
+    const fontSizeValue = $("fontSizeValue");
+    const groupGapValue = $("groupGapValue");
+    const boxGapValue = $("boxGapValue");
+
+    const fitHeightBtn = $("fitHeightBtn");
+    const exportBtn = $("exportBtn");
+    const clearBtn = $("clearBtn");
+
+    function applyPreset(presetKey) {
+      const preset = PRESETS[presetKey];
+
+      state.preset = presetKey;
+      state.categories = preset.categories.map((name) => ({
+        name,
+        colors: [],
+      }));
+
+      state.activeIndex = state.categories.length > 0 ? 0 : -1;
+      presetDescription.textContent = preset.description;
+
+      renderAll();
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function rgbToHex(r, g, b) {
+      return "#" + [r, g, b]
+        .map((v) => v.toString(16).padStart(2, "0"))
+        .join("")
+        .toUpperCase();
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function getSettings() {
+      return {
+        width: clamp(Number(exportWidth.value) || 720, 100, 4000),
+        height: clamp(Number(exportHeight.value) || 1000, 100, 4000),
+        boxSize: clamp(Number(boxSize.value) || 54, 16, 120),
+        fontSize: clamp(Number(fontSize.value) || 30, 12, 72),
+        groupGap: clamp(Number(groupGap.value) || 34, 8, 100),
+        boxGap: clamp(Number(boxGap.value) || 14, 0, 50),
+        paddingX: 30,
+        paddingY: 30,
+        titleGap: 14,
+      };
+    }
+
+    function measureContentHeight() {
+      const s = getSettings();
+      let y = s.paddingY;
+
+      state.categories.forEach((category) => {
+        if (!category.name && category.colors.length === 0) return;
+
+        y += s.fontSize;
+        y += s.titleGap;
+        y += s.boxSize;
+        y += s.groupGap;
+      });
+
+      if (y === s.paddingY) {
+        return s.paddingY * 2;
+      }
+
+      return Math.ceil(y + s.paddingY - s.groupGap);
+    }
+
+    function updateCategoryActiveClasses() {
+      document.querySelectorAll(".category").forEach((el, index) => {
+        el.classList.toggle("active", index === state.activeIndex);
+      });
+    }
+
+    function selectCategoryWithoutRerender(index) {
+      state.activeIndex = index;
+      updateCategoryActiveClasses();
+      renderSelectedTop();
+      renderPreview();
+    }
+
+    function renderCategories() {
+      categoryList.innerHTML = "";
+
+      state.categories.forEach((category, index) => {
+        const el = document.createElement("div");
+        el.className = "category" + (index === state.activeIndex ? " active" : "");
+
+        el.addEventListener("click", (event) => {
+          if (event.target.closest("input") || event.target.closest("button")) return;
+          selectCategoryWithoutRerender(index);
+        });
+
+        const head = document.createElement("div");
+        head.className = "category-head";
+
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.className = "category-name-input";
+        nameInput.value = category.name;
+        nameInput.placeholder = "項目名";
+
+        nameInput.addEventListener("pointerdown", (event) => {
+          event.stopPropagation();
+        });
+
+        nameInput.addEventListener("mousedown", (event) => {
+          event.stopPropagation();
+        });
+
+        nameInput.addEventListener("click", (event) => {
+          event.stopPropagation();
+        });
+
+        nameInput.addEventListener("focus", () => {
+          selectCategoryWithoutRerender(index);
+        });
+
+        nameInput.addEventListener("input", () => {
+          state.categories[index].name = nameInput.value;
+          renderSelectedTop();
+          renderPreview();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "×";
+        delBtn.className = "danger";
+        delBtn.title = "項目を削除";
+
+        delBtn.addEventListener("pointerdown", (event) => {
+          event.stopPropagation();
+        });
+
+        delBtn.addEventListener("click", (event) => {
+          event.stopPropagation();
+
+          const categoryName = category.name || "名称未設定";
+          const ok = window.confirm(`「${categoryName}」を削除してよろしいですか？`);
+
+          if (!ok) return;
+
+          state.categories.splice(index, 1);
+
+          if (state.categories.length === 0) {
+            state.activeIndex = -1;
+          } else if (state.activeIndex >= state.categories.length) {
+            state.activeIndex = state.categories.length - 1;
+          } else if (state.activeIndex === index) {
+            state.activeIndex = Math.min(index, state.categories.length - 1);
+          }
+
+          renderAll();
+        });
+
+        head.appendChild(nameInput);
+        head.appendChild(delBtn);
+
+        const colors = document.createElement("div");
+        colors.className = "mini-colors";
+
+        category.colors.forEach((color) => {
+          const swatch = document.createElement("div");
+          swatch.className = "mini-color";
+          swatch.style.background = color;
+          colors.appendChild(swatch);
+        });
+
+        el.appendChild(head);
+        el.appendChild(colors);
+        categoryList.appendChild(el);
+      });
+
+      renderSelectedTop();
+    }
+
+    function renderSelectedTop() {
+      const active = state.categories[state.activeIndex];
+
+      selectedColorsTop.innerHTML = "";
+
+      if (!active) {
+        selectedNameTop.textContent = "未選択";
+        selectedColorCount.textContent = "0色";
+
+        const empty = document.createElement("span");
+        empty.className = "empty-selected-colors";
+        empty.textContent = "項目を選択してください";
+        selectedColorsTop.appendChild(empty);
+        return;
+      }
+
+      selectedNameTop.textContent = active.name || "名称未設定";
+      selectedColorCount.textContent = `${active.colors.length}色`;
+
+      if (active.colors.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "empty-selected-colors";
+        empty.textContent = "まだ色が登録されていません";
+        selectedColorsTop.appendChild(empty);
+        return;
+      }
+
+      active.colors.forEach((color, colorIndex) => {
+        const chip = document.createElement("div");
+        chip.className = "selected-color-chip";
+
+        const box = document.createElement("div");
+        box.className = "selected-color-box";
+        box.style.background = color;
+
+        const del = document.createElement("button");
+        del.className = "selected-color-delete";
+        del.textContent = "×";
+        del.title = "色を削除";
+
+        del.addEventListener("click", () => {
+          active.colors.splice(colorIndex, 1);
+          renderAll();
+        });
+
+        chip.appendChild(box);
+        chip.appendChild(del);
+        selectedColorsTop.appendChild(chip);
+      });
+    }
+
+    function renderPreview() {
+      const s = getSettings();
+
+      previewCanvas.width = s.width;
+      previewCanvas.height = s.height;
+
+      previewCanvas.style.width = s.width + "px";
+      previewCanvas.style.height = s.height + "px";
+
+      previewCtx.clearRect(0, 0, s.width, s.height);
+
+      previewCtx.textBaseline = "top";
+      previewCtx.font = `700 ${s.fontSize}px "Noto Sans JP", "Yu Gothic", "YuGothic", sans-serif`;
+
+      let y = s.paddingY;
+
+      state.categories.forEach((category) => {
+        if (!category.name && category.colors.length === 0) return;
+
+        previewCtx.fillStyle = "#111111";
+        previewCtx.fillText(category.name || "名称未設定", s.paddingX, y);
+
+        y += s.fontSize + s.titleGap;
+
+        let x = s.paddingX;
+
+        category.colors.forEach((color) => {
+          previewCtx.fillStyle = color;
+          previewCtx.fillRect(x, y, s.boxSize, s.boxSize);
+
+          previewCtx.strokeStyle = "#777777";
+          previewCtx.lineWidth = 1;
+          previewCtx.strokeRect(x + 0.5, y + 0.5, s.boxSize - 1, s.boxSize - 1);
+
+          x += s.boxSize + s.boxGap;
+        });
+
+        y += s.boxSize + s.groupGap;
+      });
+    }
+
+    function renderAll() {
+      boxSizeValue.textContent = boxSize.value;
+      fontSizeValue.textContent = fontSize.value;
+      groupGapValue.textContent = groupGap.value;
+      boxGapValue.textContent = boxGap.value;
+
+      renderCategories();
+      renderPreview();
+      updateImageZoomLabel();
+    }
+
+    function updateImageZoomLabel() {
+      imageZoomValue.textContent = state.imageZoom;
+
+      if (!state.image) {
+        imageInfo.textContent = "画像未読込";
+        return;
+      }
+
+      imageInfo.textContent =
+        `原寸：${state.image.naturalWidth} × ${state.image.naturalHeight}px / ` +
+        `表示：${Math.round(state.image.naturalWidth * state.imageZoom / 100)} × ` +
+        `${Math.round(state.image.naturalHeight * state.imageZoom / 100)}px`;
+    }
+
+    function drawReferenceImage() {
+      if (!state.image) return;
+
+      const img = state.image;
+      const scale = state.imageZoom / 100;
+      const displayWidth = Math.max(1, Math.round(img.naturalWidth * scale));
+      const displayHeight = Math.max(1, Math.round(img.naturalHeight * scale));
+
+      refCanvas.width = displayWidth;
+      refCanvas.height = displayHeight;
+      refCanvas.style.width = displayWidth + "px";
+      refCanvas.style.height = displayHeight + "px";
+
+      refCtx.clearRect(0, 0, refCanvas.width, refCanvas.height);
+      refCtx.imageSmoothingEnabled = true;
+      refCtx.drawImage(img, 0, 0, displayWidth, displayHeight);
+
+      const off = state.imageCanvas;
+      off.width = img.naturalWidth;
+      off.height = img.naturalHeight;
+
+      const offCtx = off.getContext("2d", { willReadFrequently: true });
+      offCtx.clearRect(0, 0, off.width, off.height);
+      offCtx.drawImage(img, 0, 0);
+
+      updateImageZoomLabel();
+    }
+
+    function setImageZoom(value) {
+      const oldScrollLeft = refArea.scrollLeft;
+      const oldScrollTop = refArea.scrollTop;
+      const oldWidth = refCanvas.width || 1;
+      const oldHeight = refCanvas.height || 1;
+
+      const centerXRatio = (oldScrollLeft + refArea.clientWidth / 2) / oldWidth;
+      const centerYRatio = (oldScrollTop + refArea.clientHeight / 2) / oldHeight;
+
+      state.imageZoom = clamp(Number(value) || 100, 25, 800);
+      imageZoom.value = state.imageZoom;
+
+      drawReferenceImage();
+
+      const newWidth = refCanvas.width || 1;
+      const newHeight = refCanvas.height || 1;
+
+      refArea.scrollLeft = Math.max(0, centerXRatio * newWidth - refArea.clientWidth / 2);
+      refArea.scrollTop = Math.max(0, centerYRatio * newHeight - refArea.clientHeight / 2);
+    }
+
+    function fitImageToReferenceArea() {
+      if (!state.image) return;
+
+      const availableWidth = Math.max(1, refArea.clientWidth - 32);
+      const availableHeight = Math.max(1, refArea.clientHeight - 32);
+
+      const widthScale = availableWidth / state.image.naturalWidth;
+      const heightScale = availableHeight / state.image.naturalHeight;
+      const fitScale = Math.min(widthScale, heightScale);
+
+      setImageZoom(Math.floor(clamp(fitScale * 100, 25, 800)));
+    }
+
+    function pickColorFromReference(event) {
+      const active = state.categories[state.activeIndex];
+
+      if (!active || !state.image) return;
+
+      const rect = refCanvas.getBoundingClientRect();
+
+      const canvasX = (event.clientX - rect.left) * (refCanvas.width / rect.width);
+      const canvasY = (event.clientY - rect.top) * (refCanvas.height / rect.height);
+
+      const scale = state.imageZoom / 100;
+
+      const imgX = clamp(Math.floor(canvasX / scale), 0, state.image.naturalWidth - 1);
+      const imgY = clamp(Math.floor(canvasY / scale), 0, state.image.naturalHeight - 1);
+
+      const offCtx = state.imageCanvas.getContext("2d", { willReadFrequently: true });
+      const pixel = offCtx.getImageData(imgX, imgY, 1, 1).data;
+
+      const hex = rgbToHex(pixel[0], pixel[1], pixel[2]);
+      active.colors.push(hex);
+
+      renderAll();
+    }
+
+    presetSelect.addEventListener("change", () => {
+      applyPreset(presetSelect.value);
+    });
+
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files?.[0];
+
+      if (!file) return;
+
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+
+      img.onload = () => {
+        state.image = img;
+        state.imageZoom = 100;
+        imageZoom.value = 100;
+
+        drawReferenceImage();
+
+        refArea.scrollLeft = 0;
+        refArea.scrollTop = 0;
+
+        URL.revokeObjectURL(url);
+      };
+
+      img.src = url;
+    });
+
+    imageZoom.addEventListener("input", () => {
+      setImageZoom(imageZoom.value);
+    });
+
+    zoomOutBtn.addEventListener("click", () => {
+      setImageZoom(state.imageZoom - 25);
+    });
+
+    zoom100Btn.addEventListener("click", () => {
+      setImageZoom(100);
+    });
+
+    zoomFitBtn.addEventListener("click", () => {
+      fitImageToReferenceArea();
+    });
+
+    zoomInBtn.addEventListener("click", () => {
+      setImageZoom(state.imageZoom + 25);
+    });
+
+    refCanvas.addEventListener("click", pickColorFromReference);
+
+    addCategoryBtn.addEventListener("click", () => {
+      const name = categoryInput.value.trim();
+
+      if (!name) return;
+
+      state.categories.push({
+        name,
+        colors: [],
+      });
+
+      state.activeIndex = state.categories.length - 1;
+      categoryInput.value = "";
+
+      renderAll();
+    });
+
+    categoryInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        addCategoryBtn.click();
+      }
+    });
+
+    [exportWidth, exportHeight, boxSize, fontSize, groupGap, boxGap].forEach((input) => {
+      input.addEventListener("input", renderAll);
+    });
+
+    fitHeightBtn.addEventListener("click", () => {
+      exportHeight.value = measureContentHeight();
+      renderAll();
+    });
+
+    exportBtn.addEventListener("click", () => {
+      renderPreview();
+
+      previewCanvas.toBlob((blob) => {
+        if (!blob) return;
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+
+        a.href = url;
+        a.download = `${PRESETS[state.preset].label}-color-palette.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        URL.revokeObjectURL(url);
+      }, "image/png");
+    });
+
+    clearBtn.addEventListener("click", () => {
+      state.categories = [];
+      state.activeIndex = -1;
+      renderAll();
+    });
+
+    applyPreset("basic");
+  </script>
+</body>
+</html>
